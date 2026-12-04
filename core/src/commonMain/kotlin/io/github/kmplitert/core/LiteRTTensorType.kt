@@ -8,5 +8,5 @@ package io.github.kmplitert.core
  */
 data class LiteRTTensorType(
     val elementType: LiteRTElementType,
-    val layout: LiteRTLayout? = null
+    val layout: LiteRTLayout? = null,
 )

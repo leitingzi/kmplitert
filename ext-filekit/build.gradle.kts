@@ -53,12 +53,17 @@ kotlin {
 
     sourceSets {
         commonMain.dependencies {
-            implementation("io.github.vinceglb:filekit-core:0.17.1")
+            implementation(libs.filekit.core)
             implementation(projects.core)
+        }
+
+        webMain.dependencies {
+            implementation(libs.kotlinx.browser)
         }
 
         commonTest.dependencies {
             implementation(libs.kotlin.test)
+            implementation(libs.kotlinx.coroutinesTest)
         }
     }
 }

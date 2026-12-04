@@ -1,5 +1,6 @@
 package io.github.kmplitert.core
 
+import com.sun.jna.Pointer
 import io.github.kmplitert.core.model.LiteRtTensorBuffer
 import io.github.kmplitert.core.model.LiteRtTensorBufferLockMode
 import java.util.concurrent.atomic.AtomicBoolean
@@ -10,32 +11,35 @@ class JvmTFBuffer(
     private val closed = AtomicBoolean(false)
 
     override fun writeInt(data: IntArray) {
-        withLock(LiteRtTensorBufferLockMode.Write) { it.write(0, data, 0, data.size) }
+        withLockWrite { write(0, data, 0, data.size) }
     }
 
     override fun writeFloat(data: FloatArray) {
-        withLock(LiteRtTensorBufferLockMode.Write) { it.write(0, data, 0, data.size) }
+        withLockWrite { write(0, data, 0, data.size) }
     }
 
     override fun writeInt8(data: ByteArray) {
-        withLock(LiteRtTensorBufferLockMode.Write) { it.write(0, data, 0, data.size) }
+        withLockWrite { write(0, data, 0, data.size) }
     }
 
     override fun writeBoolean(data: BooleanArray) {
-        val bytes = ByteArray(data.size) { if (data[it]) 1 else 0 }
-        withLock(LiteRtTensorBufferLockMode.Write) { it.write(0, bytes, 0, bytes.size) }
+        val bytes = ByteArray(data.size) {
+            if (data[it]) 1 else 0
+        }
+        withLockWrite { write(0, bytes, 0, bytes.size) }
     }
 
     override fun writeLong(data: LongArray) {
-        withLock(LiteRtTensorBufferLockMode.Write) { it.write(0, data, 0, data.size) }
+        withLockWrite { write(0, data, 0, data.size) }
     }
 
     override suspend fun readInt(): IntArray {
         ensureOpen()
         val size = buffer.getPackedSize()
         val numElements = (size / 4).toInt()
-        return withLock(LiteRtTensorBufferLockMode.Read) { outputAddr ->
-            IntArray(numElements).also { outputAddr.read(0, it, 0, numElements) }
+        val intArray = IntArray(numElements)
+        return withLockRead {
+            intArray.also { read(0, it, 0, numElements) }
         }
     }
 
@@ -43,8 +47,8 @@ class JvmTFBuffer(
         ensureOpen()
         val size = buffer.getPackedSize()
         val numElements = (size / 4).toInt()
-        return withLock(LiteRtTensorBufferLockMode.Read) { outputAddr ->
-            FloatArray(numElements).also { outputAddr.read(0, it, 0, numElements) }
+        return withLockRead {
+            FloatArray(numElements).also { read(0, it, 0, numElements) }
         }
     }
 
@@ -52,8 +56,8 @@ class JvmTFBuffer(
         ensureOpen()
         val size = buffer.getPackedSize()
         val numElements = size.toInt()
-        return withLock(LiteRtTensorBufferLockMode.Read) { outputAddr ->
-            ByteArray(numElements).also { outputAddr.read(0, it, 0, numElements) }
+        return withLockRead {
+            ByteArray(numElements).also { read(0, it, 0, numElements) }
         }
     }
 
@@ -61,9 +65,9 @@ class JvmTFBuffer(
         ensureOpen()
         val size = buffer.getPackedSize()
         val numElements = size.toInt()
-        return withLock(LiteRtTensorBufferLockMode.Read) { outputAddr ->
+        return withLockRead {
             val bytes = ByteArray(numElements)
-            outputAddr.read(0, bytes, 0, numElements)
+            read(0, bytes, 0, numElements)
             BooleanArray(numElements) { bytes[it] != 0.toByte() }
         }
     }
@@ -72,19 +76,29 @@ class JvmTFBuffer(
         ensureOpen()
         val size = buffer.getPackedSize()
         val numElements = (size / 8).toInt()
-        return withLock(LiteRtTensorBufferLockMode.Read) { outputAddr ->
-            LongArray(numElements).also { outputAddr.read(0, it, 0, numElements) }
+        return withLockRead {
+            LongArray(numElements).also { read(0, it, 0, numElements) }
         }
     }
 
-    private inline fun <T> withLock(lockMode: LiteRtTensorBufferLockMode, block: (com.sun.jna.Pointer) -> T): T {
+    private inline fun <T> withLock(lockMode: LiteRtTensorBufferLockMode, block: (Pointer) -> T): T {
         ensureOpen()
-        val address = buffer.lock(lockMode)
+        val address = buffer.lock(lockMode = lockMode)
         try {
             return block(address)
         } finally {
             buffer.unlock()
         }
+    }
+
+    private inline fun <T> withLockRead(block: Pointer.() -> T): T {
+        ensureOpen()
+        return withLock(lockMode = LiteRtTensorBufferLockMode.Read, block)
+    }
+
+    private inline fun <T> withLockWrite(block: Pointer.() -> T): T {
+        ensureOpen()
+        return withLock(lockMode = LiteRtTensorBufferLockMode.Write, block)
     }
 
     override fun close() {
@@ -94,6 +108,8 @@ class JvmTFBuffer(
     }
 
     internal fun ensureOpen() {
-        check(!closed.get()) { "Tensor buffer is closed" }
+        check(!closed.get()) {
+            "Tensor buffer is closed"
+        }
     }
 }
