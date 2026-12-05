@@ -13,6 +13,10 @@ class JsTFBuffer(private val jsShape: Int32Array, private val dtype: String) : T
         return tensor ?: throw IllegalStateException("Tensor is not initialized. Call write*() or run model first.")
     }
 
+    override fun close() {
+
+    }
+
     override fun writeInt(data: IntArray) {
         val int32Array = Int32Array(data.size)
         int32Array.asDynamic().set(data)

@@ -16,5 +16,5 @@ package io.github.kmplitert.core
 data class LiteRTBufferRequirements(
     val supportedTypes: List<LiteRTTensorBufferType>,
     val bufferSize: Int,
-    val strides: List<Int>
+    val strides: List<Int>,
 )

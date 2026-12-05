@@ -7,7 +7,10 @@ package io.github.kmplitert.core
  * @property strides Memory stride for each dimension. An empty list indicates
  * the tensor uses the default contiguous layout.
  */
-data class LiteRTLayout(val dimensions: List<Int> , val strides: List<Int>) {
+data class LiteRTLayout(
+    val dimensions: List<Int>,
+    val strides: List<Int>,
+) {
 
     init {
         require(value = strides.isEmpty() || strides.size == dimensions.size) {
@@ -37,7 +40,7 @@ data class LiteRTLayout(val dimensions: List<Int> , val strides: List<Int>) {
             val strides = mutableListOf<Int>()
             var currentStride = 1
             for (i in dimensions.size - 1 downTo 0) {
-                strides.add(0, currentStride)
+                strides.add(index = 0, element = currentStride)
                 currentStride *= dimensions[i]
             }
             return strides

@@ -154,7 +154,9 @@ enum class LiteRTTensorBufferType(val type: Int) {
 
     companion object {
 
-        private val TYPE_MAP = entries.associateBy(keySelector = LiteRTTensorBufferType::type)
+        private val TYPE_MAP = entries.associateBy(
+            keySelector = LiteRTTensorBufferType::type
+        )
 
         /**
          * Returns the corresponding buffer type for the given native value.
